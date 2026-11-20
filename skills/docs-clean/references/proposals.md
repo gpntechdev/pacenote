@@ -15,6 +15,7 @@ first, the alternatives are what an adjust round may pick.
 | readmes | `missing_row` | `sync` | `report` | one row, inserted in order |
 | readmes | `stale_row` | `sync` | `report` | the row deleted |
 | readmes | `no_readme` | `sync` | `report` | the README from its template, one row per file |
+| readmes | `duplicate_number` (decisions; two branches took one number) | `report` | none | nothing: say `git mv` the later file to `next_free`, fix its H1, row and links by hand (`docs/TEAM.md`, "Merging the shared files") |
 | sources | `unlinked` | `delete` | `keep` | the snapshot removed; git history keeps it |
 
 A `suggest` covers every pointer or link on its line, so several findings on one line become

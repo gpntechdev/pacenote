@@ -153,6 +153,17 @@ class Scan(Base):
         self.assertEqual((dec["title"], dec["date"], dec["status"]),
                          ("0002: Drop Redis", "2026-03-04", "accepted"))
 
+    def test_duplicate_decision_number(self):
+        # Two branches each took the next free number (merged in parallel; docs/TEAM.md).
+        write(os.path.join(self.docs, "decisions", "0002-keep-cache.md"),
+              "# 0002: Keep the cache\n\nDate: 2026-03-05\nStatus: accepted\n")
+        dups = [f for f in self.scan()["readmes"] if f["kind"] == "duplicate_number"]
+        self.assertEqual(len(dups), 1)
+        self.assertEqual(dups[0]["key"], "0002")
+        self.assertEqual([os.path.basename(x) for x in dups[0]["files"]],
+                         ["0002-drop-redis.md", "0002-keep-cache.md"])
+        self.assertEqual(dups[0]["next_free"], "0003")
+
     def test_research_notes(self):
         notes = os.path.join(self.docs, "research")
         write(os.path.join(notes, "2026-10-01-pg-pool.md"), "# Pool size?\n")
