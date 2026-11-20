@@ -30,7 +30,9 @@ written without a yes. The dispatch and both write formats are in
 - `resolve-paths` and, softly, `state find` ([`../_shared/paths.md`](../_shared/paths.md)):
   a refusal, an ambiguity or a closed feature means no feature, not a stop.
   `detect-repo --from <root>` for the repo that will change.
-- `<workspace_root>/pacenote.yml`: `models.judgment`, `git.authority`.
+- `<workspace_root>/pacenote.yml`: `git.authority`.
+- `resolve-paths` output: `models.judgment` (personal keys, `pacenote.local.yml` over
+  `pacenote.yml`).
 - `<docs_root>/project.md`: the stack and versions line, for the constraints.
 - `<docs_root>/research/README.md`, to check whether the question was asked before and to
   add a row; the feature's `research.md` when appending to it.

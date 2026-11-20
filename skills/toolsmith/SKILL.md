@@ -29,8 +29,9 @@ Not a flow step: no `state.yml`, no gate.
 
 - `../../scripts/resolve-paths`, `detect-repo --from <code_root>`,
   `detect-commands --from <code_root>`.
-- `<workspace_root>/pacenote.yml`: `skills.allowlist`, `skills.discovery`, `layers.*`, `models.*`,
+- `<workspace_root>/pacenote.yml`: `skills.allowlist`, `skills.discovery`, `layers.*`,
   `git.authority`, `sources.mcp`. `<workspace_root>/skills.lock` through `skill-lock`.
+- `resolve-paths` output: `models.*` (personal keys, `pacenote.local.yml` over `pacenote.yml`).
 - `<docs_root>/project.md`, `<docs_root>/architecture/overview.md`,
   `<docs_root>/conventions.md` when present; the `.mcp.json` server names.
 - The arguments: a need in words, `--from <skill folder>` (a local candidate, audited

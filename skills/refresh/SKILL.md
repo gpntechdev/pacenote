@@ -26,7 +26,8 @@ behalf: what the spec does about the change is for the re-opened gate.
 - The argument: a feature, a snapshot path, or nothing (the feature `state find` resolves).
 - `<workspace_root>/sources/<feature>-*.md`, header line only; `<spec_root>/<feature>/
   state.yml`; `brief.md` when a patch is offered.
-- `<workspace_root>/pacenote.yml`: `models.cheap`, `git.authority`, `sources.mcp`.
+- `<workspace_root>/pacenote.yml`: `git.authority`, `sources.mcp`.
+- `resolve-paths` output: `models.cheap` (personal keys, `pacenote.local.yml` over `pacenote.yml`).
 - [`../_shared/sources.md`](../_shared/sources.md) (adapters, dispatching intake),
   [`../start/references/triage.md`](../start/references/triage.md) (escalation signals).
 

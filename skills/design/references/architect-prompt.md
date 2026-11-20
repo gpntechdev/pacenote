@@ -1,7 +1,7 @@
 # Architect prompt
 
-One dispatch per design run, at the `judgment` model role (read `models.judgment` from
-`pacenote.yml` and pass it as the agent's model). Fill every placeholder with absolute paths.
+One dispatch per design run, at the `judgment` model role (take `models.judgment` from `resolve-
+paths`' `models` and pass it as the agent's model). Fill every placeholder with absolute paths.
 
 ```
 Feature: <feature>. Sections to write: <Approach, Decisions[, Data model, API and contracts,

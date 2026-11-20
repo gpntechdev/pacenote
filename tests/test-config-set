@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Tests for `scripts/config-set`: scalar patches, and documented keys missing from an older
-pacenote.yml being inserted at the end of their section before they are set.
+"""Tests for `scripts/config-set`: scalar patches, documented keys missing from an older
+pacenote.yml being inserted at the end of their section before they are set, and `--local`,
+which writes only the personal keys to pacenote.local.yml and refuses team policy.
 
 Usage: test-config-set [--help]   (run from anywhere; stdlib unittest)
 """
@@ -86,6 +87,84 @@ class ConfigSet(unittest.TestCase):
         self.assertEqual(run("--file", self.path, "skills.allowlist=x")[0], 1)
         self.assertEqual(run("--file", self.path, "nosection.key=x")[0], 1)
         self.assertEqual(self.text(), before)
+
+
+class Local(unittest.TestCase):
+    """--local writes pacenote.local.yml next to --file; team policy is refused."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        subprocess.run(["git", "init", "-q", self.dir.name], check=True)
+        with open(os.path.join(self.dir.name, ".gitignore"), "w") as f:
+            f.write("pacenote.local.yml\n")
+        self.path = os.path.join(self.dir.name, "pacenote.yml")
+        self.local = os.path.join(self.dir.name, "pacenote.local.yml")
+        with open(self.path, "w") as f:
+            f.writelines(default_lines())
+        self.shared = self.text(self.path)
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def text(self, path=None):
+        with open(path or self.local) as f:
+            return f.read()
+
+    def test_creates_the_file_and_never_touches_pacenote_yml(self):
+        code, out, err = run("--file", self.path, "--local", "flow.gate_granularity=task",
+                             "models.judgment=my-model", "assistant=codex")
+        self.assertEqual(code, 0, err)
+        data = json.loads(out)
+        self.assertEqual(data["file"], os.path.abspath(self.local))
+        self.assertEqual(data["warnings"], [])
+        text = self.text()
+        self.assertTrue(text.startswith("# Personal pacenote settings"))
+        self.assertIn("assistant: codex\n", text)
+        self.assertIn("flow:\n  gate_granularity: task\n", text)
+        self.assertIn('models:\n  judgment: "my-model"\n', text)
+        self.assertEqual(self.text(self.path), self.shared)
+
+    def test_patches_in_place_and_keeps_other_lines(self):
+        with open(self.local, "w") as f:
+            f.write("# mine\nassistant: claude\nmodels:\n  judgment: opus  # keep\n"
+                    "  cheap: haiku\n")
+        code, out, err = run("--file", self.path, "--local", "models.judgment=sonnet",
+                             "models.execution=sonnet", "git.worktrees=true")
+        self.assertEqual(code, 0, err)
+        text = self.text()
+        self.assertIn("# mine\n", text)
+        self.assertIn("  judgment: sonnet # keep\n", text)
+        self.assertIn("  cheap: haiku\n", text)
+        self.assertIn("  execution: sonnet\n", text)
+        self.assertIn("git:\n  worktrees: true\n", text)
+        self.assertLess(text.index("cheap"), text.index("execution"))
+
+    def test_policy_keys_refused_and_nothing_written(self):
+        for pair in ("flow.tdd=true", "git.authority=push", "flow.retention=keep",
+                     "flow.critic=off", "mode=wrapper", "skills.discovery=off", "commands.test=x"):
+            code, _, err = run("--file", self.path, "--local", "flow.gate_granularity=task", pair)
+            self.assertEqual(code, 1, pair)
+            self.assertIn("team policy", err, pair)
+            self.assertIn("pacenote.yml", err, pair)
+        self.assertFalse(os.path.exists(self.local))
+        self.assertEqual(self.text(self.path), self.shared)
+
+    def test_bad_values_refused(self):
+        for pair in ("assistant=emacs", "flow.gate_granularity=sometimes", "git.worktrees=yes"):
+            code, _, err = run("--file", self.path, "--local", pair)
+            self.assertEqual(code, 1, pair)
+        self.assertFalse(os.path.exists(self.local))
+
+    def test_list_flags_refused(self):
+        code, _, err = run("--file", self.path, "--local", "--add", "skills.allowlist=a/b")
+        self.assertEqual(code, 1)
+        self.assertFalse(os.path.exists(self.local))
+
+    def test_warns_when_not_gitignored(self):
+        os.remove(os.path.join(self.dir.name, ".gitignore"))
+        code, out, err = run("--file", self.path, "--local", "git.worktrees=false")
+        self.assertEqual(code, 0, err)
+        self.assertTrue(any("not gitignored" in w for w in json.loads(out)["warnings"]))
 
 
 if __name__ == "__main__":

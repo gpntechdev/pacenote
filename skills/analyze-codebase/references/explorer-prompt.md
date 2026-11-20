@@ -1,8 +1,8 @@
 # Explorer prompt and report
 
-One `explorer` dispatch per run at the `cheap` model role (read `models.cheap` from
-`pacenote.yml` and pass it as the agent's model). Every path absolute. The agent gets the files
-the script pointed at, never the conversation or the whole tree.
+One `explorer` dispatch per run at the `cheap` model role (take `models.cheap` from `resolve-paths`'
+`models` and pass it as the agent's model). Every path absolute. The agent gets the files the script
+pointed at, never the conversation or the whole tree.
 
 ## Dispatch
 

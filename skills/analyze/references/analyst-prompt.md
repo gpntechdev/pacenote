@@ -1,7 +1,7 @@
 # Analyst prompt and report
 
-One `analyst` dispatch per run at the `judgment` model role (read `models.judgment` from
-`pacenote.yml` and pass it as the agent's model). Every path absolute. The agent gets files and
+One `analyst` dispatch per run at the `judgment` model role (take `models.judgment` from `resolve-
+paths`' `models` and pass it as the agent's model). Every path absolute. The agent gets files and
 the script's results, never the conversation.
 
 ## Dispatch

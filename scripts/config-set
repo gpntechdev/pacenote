@@ -3,6 +3,7 @@
 
 Usage: config-set --file PATH key=value [key=value ...]
        config-set --file PATH --add|--remove key=value [key=value ...]
+       config-set --file PATH --local key=value [key=value ...]
 
 Keys are `top` or `section.key`. Values are written in the documented form: true, false,
 integers and [a-z_]+ words bare, anything else double-quoted. Indentation, comments, order
@@ -13,13 +14,20 @@ Refuses list keys, unknown keys, duplicate keys and malformed lines.
 so `--add layers.frontend=<path>` opens a new layer. A scalar `section.key` that the default
 in skills/_shared/pacenote-yml.md documents but the file lacks (a file from before the key) is
 first inserted at the end of its section, copied with its comment lines from the default,
-then set; a key the default does not document is still refused. Exit 1 with a one-line message on any
-refusal. Stdlib only.
+then set; a key the default does not document is still refused.
+--local writes pacenote.local.yml next to PATH instead (created when missing, with a header;
+a missing key is added under its section): only the personal keys in scripts/runtime
+LOCAL_KEYS, with their documented values; any other key is team policy and refused, as are
+--add/--remove. Its JSON carries `warnings` (the file is not gitignored). PATH is never
+touched. Exit 1 with a one-line message on any refusal. Stdlib only.
 """
+import importlib.util
 import json
 import os
 import re
+import subprocess
 import sys
+from importlib.machinery import SourceFileLoader
 
 LINE = re.compile(r"^(\s*)([A-Za-z_][\w]*):(\s*)(.*?)(\s*#.*)?$")
 BARE = re.compile(r"^(true|false|-?\d+|[a-z_]+)$")
@@ -28,6 +36,17 @@ OPEN_SECTIONS = {"layers"}  # sections whose keys are names chosen by the user
 ITEM = re.compile(r"^(\s*)-\s+(.*?)\s*$")
 REFERENCE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                          "skills", "_shared", "pacenote-yml.md")
+LOCAL = "pacenote.local.yml"
+LOCAL_HEADER = ("# Personal pacenote settings: gitignored, read after pacenote.yml; personal keys "
+                "only (DECISIONS 2026-11-20 M8).\n")
+
+
+def load_runtime():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "runtime")
+    loader = SourceFileLoader("pacenote_runtime", path)
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    loader.exec_module(module)
+    return module
 
 
 def fail(msg):
@@ -156,7 +175,56 @@ def render(value):
     return '"%s"' % value
 
 
-def main(argv):
+def set_local(config, pairs, list_flag):
+    """Write personal keys to pacenote.local.yml next to CONFIG; refuse team policy."""
+    if list_flag:
+        return fail("--local takes key=value only; list keys are team policy in pacenote.yml")
+    rt = load_runtime()
+    wanted = []
+    for pair in pairs:
+        if "=" not in pair:
+            return fail("expected key=value, got %r" % pair)
+        key, value = pair.split("=", 1)
+        if key not in rt.LOCAL_KEYS:
+            return fail("%s is team policy; set it in pacenote.yml with /pacenote:config, not "
+                        "--local (personal keys: %s)" % (key, ", ".join(rt.LOCAL_KEYS)))
+        allowed = rt.LOCAL_VALUES.get(key)
+        if (allowed and value not in allowed) or not value or '"' in value or "\n" in value:
+            return fail("value %r for %s; expected %s" % (value, key, " | ".join(allowed or
+                                                                              ("a model name",))))
+        wanted.append((key, value))
+    local = os.path.join(os.path.dirname(os.path.abspath(config)), LOCAL)
+    with open(local, encoding="utf-8") if os.path.exists(local) else open(os.devnull) as f:
+        lines = f.readlines() or [LOCAL_HEADER]
+    if lines and not lines[-1].endswith("\n"):
+        lines[-1] += "\n"
+    found, dups, bad = index(lines)
+    if bad or dups:
+        return fail("cannot parse %s; fix it by hand first" % local)
+    for key, _ in wanted:
+        if key in found:
+            continue
+        if "." not in key:
+            lines.append('%s: ""\n' % key)
+        else:
+            section, sub = key.split(".", 1)
+            if section in found:
+                at = section_end(lines, found[section])
+                lines[at:at] = ['  %s: ""\n' % sub]
+            else:
+                lines += ["%s:\n" % section, '  %s: ""\n' % sub]
+        found, _, _ = index(lines)
+    with open(local, "w", encoding="utf-8") as f:
+        f.writelines(lines)
+    warnings = []
+    ignored = subprocess.run(["git", "-C", os.path.dirname(local), "check-ignore", "-q", LOCAL],
+                             capture_output=True)
+    if ignored.returncode != 0:
+        warnings.append("%s is not gitignored; add it to .gitignore so it stays personal" % local)
+    return main(["--file", local] + ["%s=%s" % kv for kv in wanted], {"warnings": warnings})
+
+
+def main(argv, extra=None):
     if "--help" in argv or "-h" in argv or not argv:
         print(__doc__.strip())
         return 0 if argv else 2
@@ -168,7 +236,7 @@ def main(argv):
     path = argv[i + 1]
     remove = "--remove" in argv
     pairs = [a for j, a in enumerate(argv) if j not in (i, i + 1) and a not in ("--add", "--remove")]
-    if not pairs:
+    if not [p for p in pairs if p != "--local"]:
         return fail("no key=value given")
     if not os.path.isfile(path):
         return fail("no such file: %s" % path)
@@ -181,6 +249,8 @@ def main(argv):
         return fail("duplicate key in %s: %s" % (path, ", ".join(sorted(set(dups)))))
     if "--add" in argv and remove:
         return fail("--add and --remove are separate calls")
+    if "--local" in argv:
+        return set_local(path, [p for p in pairs if p != "--local"], "--add" in argv or remove)
     if "--add" in argv or remove:
         return patch_list(path, lines, found, pairs, remove)
     changes = []
@@ -221,7 +291,9 @@ def main(argv):
         out.append({"key": key, "old": old, "new": new})
     with open(path, "w", encoding="utf-8") as f:
         f.writelines(lines)
-    print(json.dumps({"file": os.path.abspath(path), "changes": out}, indent=2))
+    result = {"file": os.path.abspath(path), "changes": out}
+    result.update(extra or {})
+    print(json.dumps(result, indent=2))
     return 0
 
 

@@ -13,7 +13,8 @@ code_root, docs_root, spec_root, config, plus worktree (the worktree root, or ""
 feature (its name, or "") and wrapper_root (the main checkout's workspace root;
 equals workspace_root outside a worktree), and from scripts/runtime: assistant, models
 (role -> model, pacenote.local.yml over pacenote.yml), command (the step command form,
-`{step}` for the skill name) and dispatch (named or inline). Exit 1 when no config is found. Stdlib only.
+`{step}` for the skill name), dispatch (named or inline) and settings (the personal
+flow.gate_granularity and git.worktrees, pacenote.local.yml over pacenote.yml). Exit 1 when no config is found. Stdlib only.
 """
 import importlib.util
 import json
@@ -124,7 +125,7 @@ def main(argv):
     out["feature"] = wt_feature
     out["wrapper_root"] = wrapper_root
     rt = load_runtime().info(workspace)
-    for key in ("assistant", "models", "command", "dispatch"):
+    for key in ("assistant", "models", "command", "dispatch", "settings"):
         out[key] = rt[key]
     print(json.dumps(out, indent=2))
     return 0

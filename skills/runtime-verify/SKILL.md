@@ -28,9 +28,11 @@ flow and the check names the step that is.
 - `resolve-paths`, `state find`, `state check`, `detect-repo`, `runtime-check`.
 - `<spec_root>/<feature>/spec.md` (ACs), `tasks.md` (matrix), `design.md` when present
   (`API and contracts`, `UX flows`), `state.yml`.
-- `<workspace_root>/pacenote.yml`: `commands.serve`, `commands.serve_url`, `models.execution`,
-  `git.authority`. `.mcp.json` at the MCP root (`wrapper_root` from `resolve-paths`, or the
-  repo holding `.pacenote/`): is `playwright` there.
+- `<workspace_root>/pacenote.yml`: `commands.serve`, `commands.serve_url`, `git.authority`.
+  `.mcp.json` at the MCP root (`wrapper_root` from `resolve-paths`, or the repo holding
+  `.pacenote/`): is `playwright` there.
+- `resolve-paths` output: `models.execution` (personal keys, `pacenote.local.yml` over
+  `pacenote.yml`).
 - `<docs_root>/project.md` (how to run, to suggest a serve command); route and page names
   looked up in `<code_root>` per `checks.md`.
 - [`./references/checks.md`](./references/checks.md), [`../_shared/paths.md`](../_shared/paths.md),

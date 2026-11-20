@@ -22,7 +22,7 @@ check`, no write, no commit.
 
 - `resolve-paths` ([`../_shared/paths.md`](../_shared/paths.md)); the argument: a path
   under `<code_root>` to narrow the scan, or none.
-- `<workspace_root>/pacenote.yml`: `models.cheap`.
+- `resolve-paths` output: `models.cheap` (personal keys, `pacenote.local.yml` over `pacenote.yml`).
 - `../../scripts/analyze-codebase scan` output: hotspots, modules,
   cycles with their import lines, test gaps, unsupported languages.
 - `<docs_root>/architecture/overview.md` when present: its area names, to label modules.

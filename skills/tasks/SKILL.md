@@ -25,8 +25,9 @@ clears G3..G5 on write; tasks already `done` stay `done`.
 - `resolve-paths`, `detect-repo`, `state find`, `state check`.
 - `<spec_root>/<feature>/spec.md`, `design.md` (when present), `state.yml`.
 - `<docs_root>/conventions.md` (test layout, naming, commit scopes), `project.md` (commands).
-- `<workspace_root>/pacenote.yml`: `flow.tdd`, `flow.gate_granularity`, `git.authority`,
-  `layers.*` (the `layer` vocabulary).
+- `<workspace_root>/pacenote.yml`: `flow.tdd`, `git.authority`, `layers.*` (the `layer` vocabulary).
+- `resolve-paths` output: `settings.flow.gate_granularity` (personal keys, `pacenote.local.yml` over
+  `pacenote.yml`).
 - [`../_shared/paths.md`](../_shared/paths.md), [`../_shared/gates.md`](../_shared/gates.md), [`../_shared/state-yml.md`](../_shared/state-yml.md).
 - `./templates/tasks.md`, [`./references/breakdown.md`](./references/breakdown.md).
 
@@ -64,8 +65,8 @@ clears G3..G5 on write; tasks already `done` stay `done`.
    `spec(<feature>): tasks`.
 5. **Handoff** per [`../_shared/handoff.md`](../_shared/handoff.md). `Review`: the high-risk
    tasks and any AC left without automated evidence. State the granularity in force
-   (`flow.gate_granularity`) and that `/pacenote:config flow.gate_granularity=task|phase|end`
-   changes it. `Next: /pacenote:implement <feature>`.
+   (`settings.flow.gate_granularity`) and that `/pacenote:config --local
+   flow.gate_granularity=task|phase|end` changes it for you (without `--local`, for the team). `Next: /pacenote:implement <feature>`.
 
 ## Anti-patterns
 

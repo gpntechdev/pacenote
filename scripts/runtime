@@ -10,8 +10,11 @@ The capability table is the JSON fence in skills/_shared/runtime.md. The assista
 `assistant:` in pacenote.local.yml next to the workspace's pacenote.yml (in a feature
 worktree, the main checkout's file is read when the worktree has none). When the key is
 missing it is `claude` if CLAUDECODE is set, else `unknown`. Default output:
-{assistant, source, fenced_agents, command, dispatch, models, local_config}, where models is
-pacenote.yml's `models.*` with pacenote.local.yml's on top.
+{assistant, source, fenced_agents, command, dispatch, models, settings, local_config,
+refused_local}, where models is pacenote.yml's `models.*` with pacenote.local.yml's on top
+and settings holds the other personal keys (flow.gate_granularity, git.worktrees) the same
+way. pacenote.local.yml may hold only LOCAL_KEYS (DECISIONS 2026-11-20 M8); any other key
+there is ignored by every reader and listed in refused_local, which `state check` refuses.
 --require: exit 1 with the fail-closed line on stderr when the capability is false, else
 exit 0 silently. --suggest: {assistant, markers}, from CLAUDECODE, CODEX_* and CURSOR_*
 variables; only init's recommended answer, never a decision. Without a workspace, the
@@ -28,6 +31,11 @@ TABLE_FILE = os.path.join(PLUGIN_ROOT, "skills", "_shared", "runtime.md")
 LOCAL = "pacenote.local.yml"
 ASSISTANTS = ("claude", "codex", "cursor")
 ROLES = ("judgment", "execution", "cheap")
+LOCAL_KEYS = ("assistant", "models.judgment", "models.execution", "models.cheap",
+              "flow.gate_granularity", "git.worktrees")  # personal; everything else is team policy
+LOCAL_VALUES = {"assistant": ASSISTANTS, "flow.gate_granularity": ("task", "phase", "end"),
+                "git.worktrees": ("true", "false")}
+SETTING_DEFAULTS = {"flow.gate_granularity": "phase", "git.worktrees": "false"}
 ACTIONS = {
     "url": ("a URL fetch", "paste the page's text instead"),
     "mcp": ("a ticket or MCP fetch", "paste the ticket's text instead"),
@@ -94,11 +102,24 @@ def local_file(workspace):
     return ""
 
 
+def local_values(path):
+    """The personal keys of a pacenote.local.yml; every other key is dropped."""
+    data = read_flat(path) if path else {}
+    return {k: v for k, v in data.items() if k in LOCAL_KEYS}
+
+
+def refused_keys(path):
+    """Keys in a pacenote.local.yml that are team policy (section headers excluded)."""
+    data = read_flat(path) if path else {}
+    sections = {k.split(".", 1)[0] for k in data if "." in k}
+    return sorted(k for k in data if k not in LOCAL_KEYS and k not in sections)
+
+
 def which(workspace, env=None):
     """(assistant, source, local file path)."""
     env = os.environ if env is None else env
     path = local_file(workspace) if workspace else ""
-    value = read_flat(path).get("assistant", "") if path else ""
+    value = local_values(path).get("assistant", "")
     if value:
         return (value if value in ASSISTANTS else "unknown"), "local", path
     if env.get("CLAUDECODE"):
@@ -111,11 +132,12 @@ def info(start, env=None):
     assistant, source, path = which(workspace, env)
     row = table()[assistant]
     shared = read_flat(os.path.join(workspace, "pacenote.yml")) if workspace else {}
-    local = read_flat(path) if path else {}
+    local = local_values(path)
     models = {r: local.get("models." + r) or shared.get("models." + r, "") for r in ROLES}
+    settings = {k: local.get(k) or shared.get(k) or d for k, d in SETTING_DEFAULTS.items()}
     return {"assistant": assistant, "source": source, "fenced_agents": row["fenced_agents"],
             "command": row["command"], "dispatch": row["dispatch"], "models": models,
-            "local_config": path}
+            "settings": settings, "local_config": path, "refused_local": refused_keys(path)}
 
 
 def refusal(data, action):

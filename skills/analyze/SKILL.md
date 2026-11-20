@@ -27,7 +27,8 @@ runs at any step once `tasks.md` exists, before or after G3.
 - `../../scripts/analyze scan` output: the ACs, the tasks with their
   covers and files, the decisions, every coverage finding with `file:line`, and the decision
   candidates.
-- `<workspace_root>/pacenote.yml`: `models.judgment`.
+- `resolve-paths` output: `models.judgment` (personal keys, `pacenote.local.yml` over
+  `pacenote.yml`).
 - [`./references/analyst-prompt.md`](./references/analyst-prompt.md) (dispatch prompt and
   report format).
 - The artifacts themselves are read by the agent, not by the main thread.

@@ -19,8 +19,8 @@ and why (`critic: off`, `critic: gates, tier quick`).
 
 ## Dispatch
 
-One `critic` run at `models.judgment` (read it from `pacenote.yml` and pass it as the agent's
-model). Every path absolute. The agent gets files, never the conversation.
+One `critic` run at `models.judgment` (take it from `resolve-paths`' `models` and pass it as the
+agent's model). Every path absolute. The agent gets files, never the conversation.
 
 ```
 Artifact: <absolute path of spec.md | design.md | the file critique was given>.

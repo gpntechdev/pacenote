@@ -27,7 +27,9 @@ signal fires). `rerun: true` clears G2..G5 on write; ask first.
   present (dated findings, per [`../_shared/research.md`](../_shared/research.md)).
 - `<docs_root>/project.md`, `architecture/overview.md` and the area files it names,
   `conventions.md`, `data-models/` when present.
-- `<workspace_root>/pacenote.yml`: `models.judgment`, `flow.critic`, `git.authority`.
+- `<workspace_root>/pacenote.yml`: `flow.critic`, `git.authority`.
+- `resolve-paths` output: `models.judgment` (personal keys, `pacenote.local.yml` over
+  `pacenote.yml`).
 - [`../_shared/paths.md`](../_shared/paths.md), [`../_shared/gates.md`](../_shared/gates.md), [`../_shared/state-yml.md`](../_shared/state-yml.md),
   [`../_shared/critic.md`](../_shared/critic.md).
 - [`./references/sections.md`](./references/sections.md),

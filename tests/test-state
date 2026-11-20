@@ -134,6 +134,36 @@ class Escalation(Base):
         self.assertEqual(self.get("step"), "design")
 
 
+class LocalPolicy(Base):
+    """check refuses while pacenote.local.yml holds a team-policy key (a hand edit)."""
+
+    def setUp(self):
+        super().setUp()
+        ws = self.dir.name
+        with open(os.path.join(ws, "pacenote.yml"), "w") as f:
+            f.write("pacenote: 1\nmode: embedded\n")
+        self.path = os.path.join(ws, "spec", "f", "state.yml")
+        self.local = os.path.join(ws, "pacenote.local.yml")
+
+    def test_policy_key_refused(self):
+        self.init(step="verify")
+        with open(self.local, "w") as f:
+            f.write("assistant: claude\nflow:\n  tdd: false\n  gate_granularity: task\n")
+        code, out = self.check("verify")
+        self.assertEqual(code, 1)
+        self.assertFalse(out["ok"])
+        self.assertIn("flow.tdd", out["reason"])
+        self.assertIn("pacenote.local.yml", out["reason"])
+        self.assertIn("/pacenote:config", out["run_first"])
+
+    def test_personal_keys_pass(self):
+        self.init(step="verify")
+        with open(self.local, "w") as f:
+            f.write("assistant: claude\nflow:\n  gate_granularity: task\ngit:\n  worktrees: true\n"
+                    "models:\n  judgment: x\n")
+        self.assertEqual(self.check("verify")[1]["ok"], True)
+
+
 if __name__ == "__main__":
     if "--help" in sys.argv or "-h" in sys.argv:
         print(__doc__.strip())
