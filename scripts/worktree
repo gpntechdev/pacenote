@@ -9,8 +9,9 @@ Usage:
 A feature worktree is `<wrapper>/.worktrees/NAME/`: a worktree of the wrapper repo on
 BRANCH, holding a worktree of the code repo on the same BRANCH at the code folder's
 relative path inside it, so the worktree is a complete wrapper layout (pacenote.yml, spec/,
-docs/, code). `add` creates BRANCH in each repo from its default branch when the branch
-does not exist yet, checks an existing branch out otherwise, is idempotent when the
+docs/, code). `add` checks out an existing local BRANCH, else origin/BRANCH as a new
+local branch tracking it (a teammate's feature, docs/TEAM.md), else creates BRANCH from the
+default branch, is idempotent when the
 worktrees already exist, and keeps `.worktrees/` in the wrapper's .gitignore. `remove`
 removes the code worktree, then the wrapper worktree (git refuses a dirty tree unless
 --force) and prunes both repos; branches are left alone. Runs from the wrapper root only:
@@ -82,6 +83,8 @@ def add_one(repo, path, branch):
         raise ValueError("%s exists and is not a worktree; remove it first" % path)
     if branch_exists(repo, branch):
         args = ["worktree", "add", path, branch]
+    elif git(repo, "rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + branch)[0] == 0:
+        args = ["worktree", "add", "--track", "-b", branch, path, "origin/" + branch]
     else:
         base = script("detect-repo", "--from", repo).get("default_branch") or "HEAD"
         args = ["worktree", "add", "-b", branch, path, base]
