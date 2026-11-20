@@ -8,6 +8,8 @@ answer init recommends), runs init-workspace with that assistant in a scratch gi
 then checks the memory file and its command form, the MCP file, that no agents are copied
 (Codex dispatches inline), pacenote.local.yml (assistant, models.*) and that git ignores it, the skill home and the
 rendered next command. pacenote.yml itself never names an assistant.
+TeamInstall covers --team-install (the keys that set teammates up, committed workspace only)
+and the .gitattributes union lines for the append-only shared files (DECISIONS 2026-11-20 M8).
 """
 import json
 import os
@@ -158,6 +160,117 @@ class InitWorkspace(unittest.TestCase):
             f.write("# Team rules\n")
         self.init(d, "codex", "--private")
         self.assertEqual(read(os.path.join(d, "AGENTS.md")), "# Team rules\n")
+
+
+class TeamInstall(InitWorkspace):
+    def plugin(self):
+        with open(os.path.join(ROOT, ".claude-plugin", "plugin.json")) as f:
+            repo = json.load(f)["repository"].split("github.com/", 1)[1].rstrip("/")
+        with open(os.path.join(ROOT, ".claude-plugin", "marketplace.json")) as f:
+            market = json.load(f)["name"]
+        return repo, market
+
+    def test_claude_keys_merge_into_project_settings(self):
+        d = self.repo()
+        os.makedirs(os.path.join(d, ".claude"))
+        with open(os.path.join(d, ".claude", "settings.json"), "w") as f:
+            json.dump({"permissions": {"allow": ["Bash(make test)"]}}, f)
+        self.init(d, "claude", "--team-install", "claude")
+        repo, market = self.plugin()
+        data = json.loads(read(os.path.join(d, ".claude", "settings.json")))
+        self.assertEqual(data["permissions"], {"allow": ["Bash(make test)"]})
+        self.assertEqual(data["extraKnownMarketplaces"][market],
+                         {"source": {"source": "github", "repo": repo}})
+        self.assertIs(data["enabledPlugins"]["pacenote@%s" % market], True)
+        self.assertIn("attribution", data)
+        self.assertFalse(os.path.exists(os.path.join(d, ".agents")))
+
+    def test_ref_pins_the_source(self):
+        d = self.repo()
+        self.init(d, "claude", "--team-install", "claude,codex", "--ref", "v0.1.0")
+        _, market = self.plugin()
+        data = json.loads(read(os.path.join(d, ".claude", "settings.json")))
+        self.assertEqual(data["extraKnownMarketplaces"][market]["source"]["ref"], "v0.1.0")
+        mk = json.loads(read(os.path.join(d, ".agents", "plugins", "marketplace.json")))
+        self.assertEqual(mk["plugins"][0]["source"]["ref"], "v0.1.0")
+
+    def test_codex_repo_marketplace_and_config_table(self):
+        d = self.repo()
+        self.init(d, "codex", "--team-install", "codex")
+        repo, market = self.plugin()
+        mk = json.loads(read(os.path.join(d, ".agents", "plugins", "marketplace.json")))
+        self.assertEqual(mk["name"], market)
+        entry = mk["plugins"][0]
+        self.assertEqual(entry["name"], "pacenote")
+        self.assertEqual(entry["source"], {"source": "url", "url": "https://github.com/%s.git" % repo})
+        self.assertEqual(entry["policy"], {"installation": "AVAILABLE", "authentication": "ON_INSTALL"})
+        self.assertEqual(entry["category"], "Productivity")
+        toml = read(os.path.join(d, ".codex", "config.toml"))
+        self.assertIn('[plugins."pacenote@%s"]\nenabled = true\n' % market, toml)
+        self.assertIn("[mcp_servers.context7]", toml)
+
+    def test_rerun_is_idempotent(self):
+        d = self.repo()
+        self.init(d, "codex", "--team-install", "claude,codex")
+        before = {p: read(os.path.join(d, p)) for p in (".claude/settings.json", ".codex/config.toml",
+                                                        ".agents/plugins/marketplace.json",
+                                                        ".gitattributes")}
+        report = self.init(d, "codex", "--team-install", "claude,codex")
+        self.assertEqual(report["created"] + report["merged"], [])
+        for p, text in before.items():
+            self.assertEqual(read(os.path.join(d, p)), text, p)
+
+    def test_refusals(self):
+        d = self.repo()
+        for extra in (["--private"], []):
+            args = [os.path.join(S, "init-workspace"), "--root", d, "--assistant", "claude",
+                    "--team-install", "claude" if extra else "cursor"] + extra
+            res = run(args)
+            self.assertEqual(res.returncode, 1, extra)
+        self.assertIn("dashboard", res.stderr)
+        self.assertFalse(os.path.exists(os.path.join(d, ".pacenote")))
+
+    def test_gitattributes_committed_only(self):
+        d = self.repo()
+        self.init(d, "claude")
+        attrs = read(os.path.join(d, ".gitattributes")).splitlines()
+        for rel in ("lessons.md", "features/README.md", "decisions/README.md"):
+            self.assertIn(".pacenote/docs/%s merge=union" % rel, attrs)
+        p = self.repo()
+        self.init(p, "claude", "--private")
+        self.assertFalse(os.path.exists(os.path.join(p, ".gitattributes")))
+
+    def test_gitattributes_wrapper(self):
+        d = self.repo()
+        subprocess.run(["git", "init", "-q", os.path.join(d, "client")], check=True)
+        self.init(d, "claude", "--mode", "wrapper", "--code", "client")
+        self.assertIn("docs/lessons.md merge=union", read(os.path.join(d, ".gitattributes")))
+        w = self.repo()
+        subprocess.run(["git", "init", "-q", os.path.join(w, "client")], check=True)
+        report = self.init(w, "claude", "--mode", "wrapper", "--code", "client", "--docs", "client/docs")
+        self.assertFalse(os.path.exists(os.path.join(w, ".gitattributes")))
+        self.assertFalse(os.path.exists(os.path.join(w, "client", ".gitattributes")))
+        self.assertTrue(any("merge=union" in x for x in report["warnings"]))
+
+    def test_union_merges_appended_lessons(self):
+        d = self.repo()
+        self.init(d, "claude")
+        g = ["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run(g + ["add", "-A"], check=True)
+        subprocess.run(g + ["commit", "-qm", "init"], check=True)
+        lessons = os.path.join(d, ".pacenote", "docs", "lessons.md")
+        base = subprocess.run(g + ["rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+        for branch in ("a", "b"):
+            subprocess.run(g + ["checkout", "-q", "-B", branch, base], check=True)
+            with open(lessons, "a") as f:
+                f.write("2026-11-20 — %s — a lesson from %s\n" % (branch, branch))
+            subprocess.run(g + ["commit", "-qam", branch], check=True)
+        subprocess.run(g + ["checkout", "-q", "a"], check=True)
+        merged = subprocess.run(g + ["merge", "-q", "--no-edit", "b"], capture_output=True, text=True)
+        self.assertEqual(merged.returncode, 0, merged.stdout + merged.stderr)
+        text = read(lessons)
+        self.assertIn("a lesson from a", text)
+        self.assertIn("a lesson from b", text)
 
 
 if __name__ == "__main__":

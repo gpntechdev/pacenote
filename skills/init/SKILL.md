@@ -6,9 +6,9 @@ description: >
   It does the mechanical setup only: picks embedded (inside the repo) or wrapper (your own
   repo around a client repo that must get no files), detects greenfield or brownfield, git
   host, ticket convention and project commands with scripts, asks a short interview
-  (assistant, retention, TDD, gate granularity, PR host, private mode; wrapper: where docs
-  land), then writes `pacenote.yml`, the personal `pacenote.local.yml`, the no-attribution
-  setting, the MCP config with Context7 (and the Atlassian server when Jira is the ticket
+  (assistant, retention, TDD, gate granularity, PR host, private mode, team install; wrapper:
+  where docs land), then writes `pacenote.yml`, the personal `pacenote.local.yml`, the
+  no-attribution setting, the team-install keys for a committed workspace, the MCP config with Context7 (and the Atlassian server when Jira is the ticket
   source) and a pointer block in `CLAUDE.md` or `AGENTS.md`, and commits. It writes no project knowledge; that is
   `/pacenote:onboard`, which it hands off to.
 ---
@@ -36,7 +36,11 @@ the user's own repo around the code repo ([`./references/wrapper.md`](./referenc
 - Embedded: `<repo>/.pacenote/pacenote.yml`, `<repo>/.pacenote/docs/` (with `lessons.md`),
   `<repo>/.pacenote/spec/`, `<repo>/.pacenote/sources/`; `<repo>/.claude/settings.json`
   (attribution off), `<repo>/.mcp.json` (Context7), `<repo>/CLAUDE.md` pointer block between
-  `<!-- pacenote:begin -->` and `<!-- pacenote:end -->`.
+  `<!-- pacenote:begin -->` and `<!-- pacenote:end -->`, `<repo>/.gitattributes` (`merge=union`
+  for `lessons.md` and the `features/` and `decisions/` indexes).
+- Team install, when chosen: `extraKnownMarketplaces` and `enabledPlugins` in
+  `.claude/settings.json`; for Codex `.agents/plugins/marketplace.json` and a `[plugins]` table in
+  `.codex/config.toml`.
 - Every assistant: `pacenote.local.yml` next to `pacenote.yml` (`assistant`, and Codex or
   Cursor `models.*`), gitignored by `<workspace_root>/.gitignore`. Codex and Cursor instead
   of the Claude files: an `AGENTS.md` block, and `.codex/config.toml` or `.cursor/mcp.json`.
@@ -68,8 +72,13 @@ the user's own repo around the code repo ([`./references/wrapper.md`](./referenc
    - embedded: private mode, no (default) / yes, for a repo whose team should not see pacenote
      files; wrapper: where `docs/` lands (`wrapper.md`, "Interview");
    - ticket source: none (default) / Jira + Confluence, which installs the Atlassian MCP
-     server so `start --from PROJ-123` fetches the ticket ([`../_shared/sources.md`](../_shared/sources.md)).
-4. **Create.** Run `../../scripts/init-workspace --root <root> --assistant <a> [--private]`
+     server so `start --from PROJ-123` fetches the ticket ([`../_shared/sources.md`](../_shared/sources.md));
+   - committed workspace only (not private mode): team install, which assistants teammates are
+     set up for. Prefill the person's assistant; offer each `runtime.md` row whose
+     `team_install` is `settings` or `repo_marketplace` (Codex: say "unverified live"), or
+     none. Cursor: no option; say an admin adds the team marketplace (`docs/TEAM.md`).
+4. **Create.** Run `../../scripts/init-workspace --root <root> --assistant <a> [--private]
+   [--team-install <a>[,<b>]]`
    (wrapper: `--mode wrapper --code <name> [--docs <name>/docs]`); Jira + Confluence: then
    `init-workspace --root <root> --add-mcp atlassian`. Show the `created`, `merged`,
    `skipped` and `warnings` lists as they came back.
