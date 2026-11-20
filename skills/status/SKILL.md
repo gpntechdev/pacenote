@@ -51,6 +51,10 @@ next. It is safe to run at any time and never asks a question.
    `next` from the list output (the script turns `start` into the tier's first step and
    names `fix` for a fix feature without a reproduction); `closed` → `nothing to do`;
    `close` with a PR → second line `/pacenote:feedback <feature>` when comments arrived.
+   A wrapper feature whose `worktree` is set but missing under `<wrapper_root>` (a
+   teammate's, picked up from the remote): `Next` first names `../../scripts/worktree add
+   --feature <feature> --branch <branch> --from <wrapper_root>` (it checks out
+   `origin/<branch>`), then the step; status runs neither.
 5. **Handoff** per [`../_shared/handoff.md`](../_shared/handoff.md). `Produced: none`.
    `Review`: the warnings, or `none`. `State` and `Next` for the resolved feature, or
    `State: <n> features` and `Next: /pacenote:status <feature>` when none resolved.

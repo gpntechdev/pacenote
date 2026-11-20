@@ -53,8 +53,12 @@ the user's own repo around the code repo ([`./references/wrapper.md`](./referenc
 ## Protocol
 
 1. **Refuse a second init.** Run `../../scripts/resolve-paths`. If it finds
-   a config, say `already initialised at <config>; use /pacenote:config to change settings` and
-   end with the handoff block.
+   a config, run `../../scripts/runtime --from <workspace_root>`. When its `local_config` is
+   empty (a teammate's clone: `pacenote.local.yml` is never committed), ask only the
+   assistant question from step 3 and run `../../scripts/config-set --file <config> --local
+   assistant=<a>`, which also writes that assistant's model defaults; show its `old -> new`.
+   Then say `already initialised at <config>; use /pacenote:config to change settings` and
+   end with the handoff block. No commit.
 2. **Detect and pick the mode.** Run `../../scripts/detect-repo`. Decide
    the mode per `wrapper.md` ("Deciding the mode"); wrapper: settle the code repo and run
    `detect-repo` and `detect-commands` again with `--from <code>`. Embedded: run

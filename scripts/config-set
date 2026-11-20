@@ -17,7 +17,8 @@ first inserted at the end of its section, copied with its comment lines from the
 then set; a key the default does not document is still refused.
 --local writes pacenote.local.yml next to PATH instead (created when missing, with a header;
 a missing key is added under its section): only the personal keys in scripts/runtime
-LOCAL_KEYS, with their documented values; any other key is team policy and refused, as are
+LOCAL_KEYS, with their documented values; `assistant` also writes that assistant's
+`models.*` defaults from the runtime table where no model is set yet (a teammate's clone); any other key is team policy and refused, as are
 --add/--remove. Its JSON carries `warnings` (the file is not gitignored). PATH is never
 touched. Exit 1 with a one-line message on any refusal. Stdlib only.
 """
@@ -194,6 +195,13 @@ def set_local(config, pairs, list_flag):
                                                                               ("a model name",))))
         wanted.append((key, value))
     local = os.path.join(os.path.dirname(os.path.abspath(config)), LOCAL)
+    present = rt.read_flat(local) if os.path.exists(local) else {}
+    for key, value in list(wanted):
+        if key == "assistant":
+            defaults = rt.table()[value]["models"] or {}
+            given = {k for k, _ in wanted}
+            wanted += [("models." + r, m) for r, m in ((r, defaults[r]) for r in rt.ROLES if r in defaults)
+                       if "models." + r not in given and not present.get("models." + r)]
     with open(local, encoding="utf-8") if os.path.exists(local) else open(os.devnull) as f:
         lines = f.readlines() or [LOCAL_HEADER]
     if lines and not lines[-1].endswith("\n"):

@@ -139,6 +139,21 @@ class Local(unittest.TestCase):
         self.assertIn("git:\n  worktrees: true\n", text)
         self.assertLess(text.index("cheap"), text.index("execution"))
 
+    def test_assistant_brings_its_model_defaults(self):
+        # A teammate's clone has no local file; init refuses a second run (docs/TEAM.md).
+        code, out, err = run("--file", self.path, "--local", "assistant=codex",
+                             "models.cheap=my-cheap")
+        self.assertEqual(code, 0, err)
+        text = self.text()
+        self.assertIn('  judgment: "gpt-6.2-astra"\n', text)
+        self.assertIn('  execution: "gpt-6.2-sol"\n', text)
+        self.assertIn('  cheap: "my-cheap"\n', text)
+        code, _, err = run("--file", self.path, "--local", "assistant=cursor")
+        self.assertEqual(code, 0, err)
+        text = self.text()
+        self.assertIn('  judgment: "gpt-6.2-astra"\n', text)  # set values are kept
+        self.assertIn("assistant: cursor\n", text)
+
     def test_policy_keys_refused_and_nothing_written(self):
         for pair in ("flow.tdd=true", "git.authority=push", "flow.retention=keep",
                      "flow.critic=off", "mode=wrapper", "skills.discovery=off", "commands.test=x"):
