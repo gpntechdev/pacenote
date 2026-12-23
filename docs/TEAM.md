@@ -4,8 +4,9 @@ How several people share one pacenote workspace: what goes in git, how teammates
 plugin, how parallel features merge, and what each person sets for themselves.
 
 Commands marked **unverified** come from the Codex or Cursor docs (re-read 2026-11-20). They
-have not been run live yet and are to be confirmed in the live run. The Claude Code commands
-were each run once in a scratch repo (DECISIONS 2026-11-20 M8).
+have not been run live yet and are to be confirmed in the live run. The scripts behind the
+Claude Code sections were run in a scratch repo with two clones (DECISIONS 2026-12-23 M8). The
+`claude plugin` commands, the trust prompt and the draft PRs were not (same entry).
 
 ## 1. Choosing a setup
 
