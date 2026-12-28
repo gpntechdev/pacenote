@@ -88,9 +88,9 @@ layers:                      # layer -> files implement and review add to "Read 
 | `git.authority` | `draft_pr` > `push` > `commit` > `none` | deliver stops at this level |
 | `git.pr_host` | `github`, `gitlab`, `none` | deliver picks the PR command |
 | `git.ticket_key` | prefix string | start (branch names), deliver |
-| `git.worktrees` | bool | start (`scripts/worktree add`), close (remove); wrapper mode only, embedded ignores it |
+| `git.worktrees` | bool | start (`scripts/worktree add`), close (remove); wrapper mode only, embedded ignores it; personal: read from `resolve-paths`' `settings` |
 | `git.wrapper_pr` | bool | deliver (wrapper draft PR), close (merge locally or leave it to the PR); wrapper mode only; a missing key means `false` |
-| `flow.gate_granularity` | `task`, `phase`, `end` | implement; risky tasks always stop |
+| `flow.gate_granularity` | `task`, `phase`, `end` | implement, tasks; risky tasks always stop; personal: read from `resolve-paths`' `settings` |
 | `flow.tdd` | bool | tasks (tests block), implement (tests first) |
 | `flow.critic` | `gates` (before G1 and G2 on the full tier), `always` (quick's G1 too), `off` | specify, design; `critique` runs regardless |
 | `flow.specialists` | `ask` (review proposes security, performance, accessibility or tests passes from the diff and asks), `off` | review |
@@ -108,11 +108,22 @@ layers:                      # layer -> files implement and review add to "Read 
 
 ## pacenote.local.yml
 
-Personal and gitignored, next to `pacenote.yml`, written by `init` (DECISIONS 2026-11-19 M8).
-For now it holds `assistant` (`claude`, `codex` or `cursor`; see
-[`runtime.md`](./runtime.md)) and, for Codex and Cursor, `models.*` in that assistant's
-names. Its keys win over `pacenote.yml`'s. Read through `resolve-paths` and `runtime`,
-never edited by a skill with a text tool.
+Personal and gitignored, next to `pacenote.yml` (DECISIONS 2026-11-19 and 2026-11-20 M8).
+`init` writes `assistant`; `config-set --local` (`/pacenote:config --local`) writes the rest.
+It may hold only these keys, and each wins over `pacenote.yml`'s:
+
+| Key | Values |
+|---|---|
+| `assistant` | `claude`, `codex`, `cursor` ([`runtime.md`](./runtime.md)) |
+| `models.judgment`, `models.execution`, `models.cheap` | model name in that assistant's names |
+| `flow.gate_granularity` | `task`, `phase`, `end` |
+| `git.worktrees` | bool |
+
+Every other key is team policy (gates, retention, TDD, authority, commands, sources, skills,
+paths). `config-set --local` refuses it, every reader ignores it, and `state check` refuses
+to run a step while a hand edit leaves one in the file. Skills read the personal keys from
+`resolve-paths` (`assistant`, `models`, `settings`), never from either file with a text tool,
+and never edit this file with one.
 
 Retention per tier: trivial and quick close with `clean` unless the feature's `state.yml` says
 otherwise; full uses `flow.retention`.

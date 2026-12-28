@@ -16,7 +16,8 @@ keys survive), may add missing `tasks.<id>` keys and a missing `runtime_verify`,
 and `step=next` as the step that follows the current one in the tier's order (skipping
 review and docs once a PR is recorded), always sets `updated`, and is all-or-nothing.
 `init` without `--step` picks the first step after start for the tier. `check` exits 1 with
-`run_first` when STEP may not run yet, is not in the tier's flow (`escalate` names the way
+`run_first` when STEP may not run yet, when the workspace's pacenote.local.yml holds a
+team-policy key (a hand edit; only scripts/runtime LOCAL_KEYS are personal), is not in the tier's flow (`escalate` names the way
 up), or needs a reproduction first (fix features); `--step feedback` passes whenever a PR is
 recorded and the feature is not closed. `escalate` raises the tier, rewinds `step` to the
 first step the old order lacked, clears the gates from there on and keeps every file and
@@ -35,6 +36,8 @@ import re
 import subprocess
 import sys
 from datetime import datetime, timezone
+import importlib.util
+from importlib.machinery import SourceFileLoader
 
 PLUGIN_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REFERENCE = os.path.join(PLUGIN_ROOT, "skills", "_shared", "state-yml.md")
@@ -335,6 +338,28 @@ def gate_ok(data, gate):
     return bool(str(data.get("gates", {}).get(gate, "")).strip())
 
 
+def load_runtime():
+    loader = SourceFileLoader("pacenote_runtime", os.path.join(PLUGIN_ROOT, "scripts", "runtime"))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    loader.exec_module(module)
+    return module
+
+
+def local_policy(state_path):
+    """A refusal when the workspace's pacenote.local.yml holds a team-policy key, else None."""
+    rt = load_runtime()
+    workspace = rt.find_workspace(os.path.dirname(os.path.abspath(state_path)))
+    local = rt.local_file(workspace) if workspace else ""
+    refused = rt.refused_keys(local) if local else []
+    if not refused:
+        return None
+    return {"ok": False,
+            "reason": "%s sets team policy (%s); only personal keys belong there (%s)"
+                      % (local, ", ".join(refused), ", ".join(rt.LOCAL_KEYS)),
+            "run_first": "remove %s from %s; for the team use /pacenote:config %s=<value>"
+                         % (", ".join(refused), rt.LOCAL, refused[0])}
+
+
 def cmd_check(argv):
     path, step = opt(argv, "--file"), opt(argv, "--step")
     if not (path and step):
@@ -343,6 +368,9 @@ def cmd_check(argv):
         raise ValueError("unknown step %s" % step)
     if not os.path.isfile(path):
         return {"ok": False, "reason": "no state file at %s" % path, "run_first": "/pacenote:start"}
+    refusal = local_policy(path)
+    if refusal:
+        return refusal
     data = load(path)
     current = str(data.get("step", "start"))
     steps = order(data)

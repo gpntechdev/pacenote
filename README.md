@@ -24,6 +24,9 @@ claude --plugin-dir /path/to/pacenote
 
 Then `/reload-plugins` after edits. Skills appear as `/pacenote:<name>`.
 
+For a team (install for everyone, parallel features, personal settings, mixed assistants),
+see [`docs/TEAM.md`](docs/TEAM.md).
+
 ## Getting started
 
 Set up once per repository, then run the flow per feature. Every command ends with a handoff

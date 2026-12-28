@@ -21,30 +21,35 @@ Hostile text (fetched pages, tickets, third-party skills) is read only by such a
 file `init` points at `docs/`. `mcp_file`: where `init` writes MCP servers (relative to the
 repo root, or the wrapper root). `skill_home`: where `toolsmith` installs project skills.
 `dispatch`: how a skill runs one of the plugin's agents (below). `models`: the role
-defaults `init` writes to `pacenote.local.yml` (`null` = `pacenote.yml`'s).
+defaults `init` writes to `pacenote.local.yml` (`null` = `pacenote.yml`'s). `team_install`:
+what `init` writes so teammates are set up for this assistant in a committed workspace
+(`settings`: `extraKnownMarketplaces` and `enabledPlugins` in `.claude/settings.json`;
+`repo_marketplace`: `.agents/plugins/marketplace.json` plus `[plugins."pacenote@pacenote"]`
+in `.codex/config.toml`; `dashboard`: nothing in the repo, an admin adds the team marketplace;
+`null`: nothing). Steps per assistant: `docs/TEAM.md`.
 
 ```json
 {
   "claude": {"fenced_agents": true, "command": "/pacenote:{step}", "memory": "CLAUDE.md",
              "mcp_file": ".mcp.json", "skill_home": ".claude/skills", "dispatch": "named",
-             "models": null},
+             "team_install": "settings", "models": null},
   "codex":  {"fenced_agents": false, "command": "$pacenote:{step}", "memory": "AGENTS.md",
              "mcp_file": ".codex/config.toml", "skill_home": ".agents/skills",
-             "dispatch": "inline",
+             "dispatch": "inline", "team_install": "repo_marketplace",
              "models": {"judgment": "gpt-6.2-astra", "execution": "gpt-6.2-sol",
                         "cheap": "gpt-6.1-terra"}},
   "cursor": {"fenced_agents": false, "command": "/{step}", "memory": "AGENTS.md",
              "mcp_file": ".cursor/mcp.json", "skill_home": ".agents/skills",
-             "dispatch": "named",
+             "dispatch": "named", "team_install": "dashboard",
              "models": {"judgment": "inherit", "execution": "inherit", "cheap": "inherit"}},
   "unknown": {"fenced_agents": false, "command": "/pacenote:{step}", "memory": "AGENTS.md",
               "mcp_file": ".mcp.json", "skill_home": ".agents/skills", "dispatch": "inline",
-              "models": null}
+              "team_install": null, "models": null}
 }
 ```
 
 Codex and Cursor rows are taken from the docs and an offline probe, not from a live run
-(DECISIONS 2026-11-19 M8). `fenced_agents` flips to `true` there only after a live probe
+(DECISIONS 2026-11-19 M8; `team_install` from the docs re-read 2026-11-20). `fenced_agents` flips to `true` there only after a live probe
 shows a read-only agent that cannot act.
 
 ## Dispatching an agent

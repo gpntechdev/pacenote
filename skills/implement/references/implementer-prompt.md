@@ -1,6 +1,6 @@
 # Implementer prompt
 
-One dispatch per task at the `execution` model role (read `models.execution` from `pacenote.yml`
+One dispatch per task at the `execution` model role (take `models.execution` from `resolve-paths`' `models`
 and pass it as the agent's model). Every path absolute. Nothing beyond what is listed.
 
 ```

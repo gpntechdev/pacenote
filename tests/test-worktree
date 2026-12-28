@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Tests for scripts/worktree add: which commit a feature worktree starts from.
+
+Usage: test-worktree [--help]   (run from anywhere; stdlib unittest, no network)
+
+A teammate picking up a wrapper feature (docs/TEAM.md) has the feature branch only as
+origin/<branch> in both repos. `add` must check that branch out, tracking the remote, not
+create a fresh one from the default branch. A new feature still starts from the default
+branch, and a local branch is checked out as it is.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+S = os.path.join(ROOT, "scripts")
+
+
+def git(d, *args):
+    r = subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t"] + list(args),
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        raise AssertionError("git %s: %s" % (" ".join(args), r.stderr))
+    return r.stdout.strip()
+
+
+def worktree(wrapper, *args):
+    return subprocess.run([sys.executable, os.path.join(S, "worktree")] + list(args) +
+                          ["--from", wrapper], capture_output=True, text=True)
+
+
+class Add(unittest.TestCase):
+    def setUp(self):
+        self.d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.d)
+        # Teammate A: a wrapper around client/, each with a bare origin.
+        a = os.path.join(self.d, "a")
+        os.makedirs(os.path.join(a, "client"))
+        for repo, remote in ((a, "wrap.git"), (os.path.join(a, "client"), "client.git")):
+            subprocess.run(["git", "init", "-q", "--bare", "-b", "main",
+                            os.path.join(self.d, remote)], check=True)
+            subprocess.run(["git", "init", "-q", "-b", "main", repo], check=True)
+            git(repo, "remote", "add", "origin", os.path.join(self.d, remote))
+        with open(os.path.join(a, "client", "app.py"), "w") as f:
+            f.write("print(1)\n")
+        git(os.path.join(a, "client"), "add", "-A")
+        git(os.path.join(a, "client"), "commit", "-qm", "app")
+        r = subprocess.run([sys.executable, os.path.join(S, "init-workspace"), "--root", a,
+                            "--mode", "wrapper", "--code", "client"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        subprocess.run([sys.executable, os.path.join(S, "config-set"), "--file",
+                        os.path.join(a, "pacenote.yml"), "mode=wrapper", "project=client",
+                        "paths.code_root=./client"], check=True, capture_output=True)
+        git(a, "add", "-A")
+        git(a, "commit", "-qm", "init")
+        for repo in (a, os.path.join(a, "client")):
+            git(repo, "push", "-q", "origin", "main")
+            git(repo, "remote", "set-head", "origin", "main")
+        # A pushes feat/f1 with one commit in each repo.
+        for repo, name in ((a, "spec.md"), (os.path.join(a, "client"), "f1.py")):
+            git(repo, "checkout", "-qb", "feat/f1")
+            with open(os.path.join(repo, name), "w") as f:
+                f.write("f1\n")
+            git(repo, "add", "-A")
+            git(repo, "commit", "-qm", "f1")
+            git(repo, "push", "-q", "-u", "origin", "feat/f1")
+            git(repo, "checkout", "-q", "main")
+        # Teammate B: fresh clones, feat/f1 only as origin/feat/f1.
+        self.b = os.path.join(self.d, "b")
+        subprocess.run(["git", "clone", "-q", os.path.join(self.d, "wrap.git"), self.b], check=True)
+        subprocess.run(["git", "clone", "-q", os.path.join(self.d, "client.git"),
+                        os.path.join(self.b, "client")], check=True)
+        self.f1 = {"wrap": git(a, "rev-parse", "feat/f1"),
+                   "code": git(os.path.join(a, "client"), "rev-parse", "feat/f1")}
+
+    def test_remote_branch_is_checked_out_tracking(self):
+        r = worktree(self.b, "add", "--feature", "f1", "--branch", "feat/f1")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        out = json.loads(r.stdout)
+        wt = os.path.join(self.b, ".worktrees", "f1")
+        self.assertEqual(git(wt, "rev-parse", "HEAD"), self.f1["wrap"])
+        self.assertEqual(git(os.path.join(wt, "client"), "rev-parse", "HEAD"), self.f1["code"])
+        self.assertTrue(os.path.exists(os.path.join(wt, "spec.md")))
+        self.assertEqual(git(wt, "rev-parse", "--abbrev-ref", "feat/f1@{upstream}"), "origin/feat/f1")
+        self.assertEqual((out["wrapper"], out["code"]), ("created", "created"))
+
+    def test_new_branch_starts_from_default(self):
+        r = worktree(self.b, "add", "--feature", "f2", "--branch", "feat/f2")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        wt = os.path.join(self.b, ".worktrees", "f2")
+        self.assertEqual(git(wt, "rev-parse", "HEAD"), git(self.b, "rev-parse", "origin/main"))
+        self.assertFalse(os.path.exists(os.path.join(wt, "spec.md")))
+
+
+if __name__ == "__main__":
+    if "--help" in sys.argv:
+        print(__doc__.strip())
+        sys.exit(0)
+    unittest.main(verbosity=1)

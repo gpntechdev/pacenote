@@ -173,6 +173,50 @@ class FailClosed(Workspace):
         self.assertEqual(res.returncode, 0, res.stderr)
 
 
+class Local(Workspace):
+    """pacenote.local.yml: only the personal keys are read; anything else is ignored."""
+
+    def write_local(self, ws, text):
+        with open(os.path.join(ws, "pacenote.local.yml"), "w") as f:
+            f.write(text)
+
+    def test_settings_local_over_shared(self):
+        _, ws = self.make("claude")
+        data = load("runtime").info(ws, {})
+        self.assertEqual(data["settings"], {"flow.gate_granularity": "phase",
+                                            "git.worktrees": "false"})
+        self.assertEqual(data["refused_local"], [])
+        self.write_local(ws, "assistant: claude\nflow:\n  gate_granularity: task\n"
+                             "git:\n  worktrees: true\nmodels:\n  cheap: mini\n")
+        data = load("runtime").info(ws, {})
+        self.assertEqual(data["settings"], {"flow.gate_granularity": "task",
+                                            "git.worktrees": "true"})
+        self.assertEqual(data["models"]["cheap"], "mini")
+        self.assertEqual(data["models"]["judgment"], "opus")
+
+    def test_policy_keys_ignored_and_reported(self):
+        _, ws = self.make("claude")
+        self.write_local(ws, "assistant: claude\nflow:\n  tdd: true\n  gate_granularity: end\n"
+                             "git:\n  authority: push\nmode: wrapper\n")
+        data = load("runtime").info(ws, {})
+        self.assertEqual(data["refused_local"], ["flow.tdd", "git.authority", "mode"])
+        self.assertEqual(data["settings"]["flow.gate_granularity"], "end")
+
+    def test_resolve_paths_carries_settings(self):
+        _, ws = self.make("claude")
+        self.write_local(ws, "assistant: claude\nflow:\n  gate_granularity: task\n")
+        out = json.loads(run([os.path.join(S, "resolve-paths"), "--from", ws]).stdout)
+        self.assertEqual(out["settings"]["flow.gate_granularity"], "task")
+        self.assertEqual(out["mode"], "embedded")
+
+    def test_local_keys_are_documented(self):
+        rt = load("runtime")
+        with open(os.path.join(ROOT, "skills", "_shared", "pacenote-yml.md")) as f:
+            doc = f.read()
+        for key in rt.LOCAL_KEYS:
+            self.assertIn("`%s`" % key, doc)
+
+
 if __name__ == "__main__":
     if "--help" in sys.argv:
         print(__doc__.strip())

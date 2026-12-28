@@ -2,8 +2,8 @@
 
 One `explorer` run per section. Fill the placeholders from `resolve-paths` and `detect-repo`
 output, pass the section's checklist questions verbatim, and dispatch at the `cheap` model role
-(read `models.cheap` from `pacenote.yml` and pass it as the agent's model). Never run the scan in
-the main thread.
+(take `models.cheap` from `resolve-paths`' `models` and pass it as the agent's model). Never
+run the scan in the main thread.
 
 ## Common header
 

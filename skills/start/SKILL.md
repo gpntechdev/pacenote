@@ -26,8 +26,10 @@ runs every step (`state-yml.md`, "Step order per tier").
 
 - `../../scripts/resolve-paths`, `detect-repo --from <code_root>`,
   `detect-commands --from <code_root>` (the runner, for the dependency line).
-- `<workspace_root>/pacenote.yml`: `git.authority`, `git.ticket_key`, `git.worktrees`,
-  `models.cheap`, `flow.retention`, `sources.mcp`.
+- `<workspace_root>/pacenote.yml`: `git.authority`, `git.ticket_key`, `flow.retention`,
+  `sources.mcp`.
+- `resolve-paths` output: `settings.git.worktrees`, `models.cheap` (personal keys,
+  `pacenote.local.yml` over `pacenote.yml`).
 - The arguments: feature name, `--tier <tier>` (optional), and the input: `--from
   <path|url|KEY>`, pasted text, or a sentence.
 - `<docs_root>/project.md` and `<docs_root>/architecture/overview.md` when present, for the

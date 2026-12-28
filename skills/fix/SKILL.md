@@ -23,8 +23,9 @@ feature, so no spec and no code can get ahead of it.
 - `resolve-paths`, `detect-repo`, `detect-commands` (the test command), `state find`.
 - The arguments: feature name, `--from <path>`, pasted text or a sentence (the symptom).
 - `<docs_root>/project.md`, `architecture/overview.md`, `conventions.md` when present.
-- `<workspace_root>/pacenote.yml`: `git.authority`, `git.ticket_key`, `models.cheap`,
-  `models.execution`.
+- `<workspace_root>/pacenote.yml`: `git.authority`, `git.ticket_key`.
+- `resolve-paths` output: `models.cheap`, `models.execution` (personal keys, `pacenote.local.yml`
+  over `pacenote.yml`).
 - [`../start/SKILL.md`](../start/SKILL.md) steps 2 (place: the worktree), 3–4 (intake, brief)
   and 7–8 (branch, commit), followed as written; [`../_shared/paths.md`](../_shared/paths.md); [`../_shared/state-yml.md`](../_shared/state-yml.md),
   [`../_shared/no-attribution.md`](../_shared/no-attribution.md) (branch `fix/<slug>`),

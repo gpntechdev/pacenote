@@ -22,7 +22,8 @@ scripts/          deterministic helpers: validate, resolve-paths, detect-*, conf
 evals/            claude plugin eval cases; _lib/ holds the shared scaffold and fixture app
 tests/            run-evals, test-audit, test-skill-find, test-lessons, test-spec-clean, test-docs-clean,
                   test-analyze, test-analyze-codebase, test-runtime-check, test-state,
-                  test-config-set, test-runtime, test-hooks, test-init-workspace + fixtures
+                  test-config-set, test-runtime, test-hooks, test-init-workspace,
+                  test-worktree + fixtures
 docs/             PLAN.md, DECISIONS.md, AUTHORING.md
 ```
 

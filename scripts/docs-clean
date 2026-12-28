@@ -28,7 +28,9 @@ re-anchorable pointer or link on that line, so one plan step per line covers the
 - drafts: files whose line 1 is the `<!-- pacenote:draft -->` marker, with the onboard section.
 - readmes: features/, decisions/ and research/ against their README.md: `missing_row` (a
   file no row names; with its H1, and for a decision its Date and Status), `stale_row` (a row naming a
-  file that is gone), `no_readme`. A row names a file by a link to it, or by its first cell
+  file that is gone), `no_readme`, and for decisions `duplicate_number` (two files with one
+  number, as when two branches each took the next free one; `files` and `next_free`, the
+  number to move the later one to; renumbering is the user's, never a plan step). A row names a file by a link to it, or by its first cell
   (the stem for a feature or a research note, the number for a decision).
 - sources: <workspace_root>/sources/*.md (not *.new.md) that no *.md under --docs-root or
   --spec-root mentions as `sources/<name>`. Only line 1 (the header) is read, for title,
@@ -301,7 +303,7 @@ def check_readme(docs_root, folder):
     path = os.path.join(docs_root, folder)
     if not os.path.isdir(path):
         return []
-    files = {}
+    files, dups = {}, {}
     for p in sorted(glob.glob(os.path.join(path, "*.md"))):
         name = os.path.basename(p)
         if name == "README.md":
@@ -309,6 +311,8 @@ def check_readme(docs_root, folder):
         if decisions:
             m = DECISION_FILE.match(name)
             if m:
+                if m.group(1) in files:
+                    dups.setdefault(m.group(1), [files[m.group(1)]]).append(p)
                 files[m.group(1)] = p
         else:
             files[name[:-3]] = p
@@ -318,6 +322,11 @@ def check_readme(docs_root, folder):
         return [{"check": "readmes", "kind": "no_readme", "file": readme,
                  "files": [files[k] for k in sorted(files)]}] if files else []
     out, named = [], set()
+    width = max((len(k) for k in files), default=4)
+    free = "%0*d" % (width, max((int(k) for k in files), default=0) + 1) if decisions else ""
+    for key in sorted(dups):
+        out.append({"check": "readmes", "kind": "duplicate_number", "file": readme, "key": key,
+                    "files": dups[key], "next_free": free})
     for n, line, cells in table_rows(lines):
         names = row_names(line, cells, decisions)
         named |= names

@@ -20,7 +20,9 @@ sections from an interview. Either way the main thread holds only summaries and 
 - `../../scripts/resolve-paths` output (roots; see
   [`../_shared/paths.md`](../_shared/paths.md)).
 - `../../scripts/detect-repo` output: kind, existing docs.
-- `<workspace_root>/pacenote.yml`: `models.cheap`, `models.judgment`, `project`.
+- `<workspace_root>/pacenote.yml`: `project`.
+- `resolve-paths` output: `models.cheap`, `models.judgment` (personal keys, `pacenote.local.yml`
+  over `pacenote.yml`).
 - [`./references/checklist.md`](./references/checklist.md): what each section must answer.
 - Existing `CLAUDE.md`, `AGENTS.md`, `README`, docs folders: read, never rewritten.
 - Section files already in `<docs_root>/` (when refreshing or resuming).

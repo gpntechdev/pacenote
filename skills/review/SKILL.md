@@ -33,8 +33,9 @@ stop by hand.
   `review.md` (earlier rounds).
 - `<docs_root>/conventions.md`, [`../_shared/principles.md`](../_shared/principles.md) (path
   for the agent).
-- `<workspace_root>/pacenote.yml`: `models.judgment`, `git.authority`, `layers.*`,
-  `flow.specialists`.
+- `<workspace_root>/pacenote.yml`: `git.authority`, `layers.*`, `flow.specialists`.
+- `resolve-paths` output: `models.judgment` (personal keys, `pacenote.local.yml` over
+  `pacenote.yml`).
 - [`../_shared/paths.md`](../_shared/paths.md), [`../_shared/gates.md`](../_shared/gates.md),
   [`../_shared/state-yml.md`](../_shared/state-yml.md).
 - `./templates/review.md`, [`./references/reviewer-prompt.md`](./references/reviewer-prompt.md),

@@ -33,8 +33,10 @@ before continuing.
   the brief cites as `via file` or `paste`. A fetched one (`http`, `mcp:*`) is never opened:
   its content is the brief ([`../_shared/sources.md`](../_shared/sources.md); a hook denies
   the read).
-- `<workspace_root>/pacenote.yml`: `flow.critic`, `flow.tdd`, `models.judgment`, `git.authority`,
-  `layers.*` (quick: the `layer` vocabulary for tasks).
+- `<workspace_root>/pacenote.yml`: `flow.critic`, `flow.tdd`, `git.authority`, `layers.*` (quick:
+  the `layer` vocabulary for tasks).
+- `resolve-paths` output: `models.judgment` (personal keys, `pacenote.local.yml` over
+  `pacenote.yml`).
 - [`../_shared/paths.md`](../_shared/paths.md), [`../_shared/gates.md`](../_shared/gates.md),
   [`../_shared/state-yml.md`](../_shared/state-yml.md), [`../_shared/critic.md`](../_shared/critic.md).
 - `./templates/spec.md`, [`./references/interview.md`](./references/interview.md),

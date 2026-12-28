@@ -3,6 +3,7 @@
 
 Usage: init-workspace --root DIR [--assistant claude|codex|cursor] [--mode embedded|wrapper]
                       [--code NAME] [--docs REL] [--private]
+                      [--team-install claude[,codex] [--ref REF]]
        init-workspace --root DIR --add-mcp NAME
 
 Embedded (default): creates .pacenote/ with its folders, .pacenote/pacenote.yml (copied from the
@@ -29,6 +30,15 @@ pacenote.yml: `assistant:` plus, for codex and cursor, their `models.*`, gitigno
 assistant adds that assistant's files and switches the local file. In private mode
 AGENTS.md is written only when it is new and is then git-excluded, and so are copied agents.
 --add-mcp writes to the MCP file of the assistant in pacenote.local.yml.
+--team-install LIST (committed workspace only; refused with --private) writes what sets
+teammates up for each assistant, per the runtime table's team_install: claude merges
+extraKnownMarketplaces (a github source for the plugin's repository) and enabledPlugins
+into .claude/settings.json; codex writes .agents/plugins/marketplace.json (a url source) and
+[plugins."<plugin>@<marketplace>"] enabled = true into .codex/config.toml (doc-based,
+unverified live). cursor is refused: its team marketplace is a dashboard action. --ref REF
+pins the source to a branch, tag or commit. A committed workspace also gets .gitattributes
+lines with merge=union for the append-only shared files (lessons.md and the features/ and
+decisions/ README indexes); skipped with a warning when docs live in the wrapper's code repo.
 Each artifact is reported as created, merged or skipped. Exit 1 on refusal. Stdlib only.
 """
 import importlib.util
@@ -273,6 +283,100 @@ def insert_block(path, block):
     report["merged"].append(path)
 
 
+def plugin_source():
+    """(owner/repo, marketplace name, plugin name) from the plugin's own manifests."""
+    plugin = json.loads(read(os.path.join(PLUGIN_ROOT, ".claude-plugin", "plugin.json")))
+    market = json.loads(read(os.path.join(PLUGIN_ROOT, ".claude-plugin", "marketplace.json")))
+    m = re.match(r"https://github\.com/([\w.-]+/[\w.-]+?)(?:\.git)?/?$", plugin.get("repository", ""))
+    if not m:
+        raise ValueError("plugin.json repository is not a github.com URL")
+    return m.group(1), market["name"], plugin["name"]
+
+
+def load_json_object(path):
+    if not os.path.exists(path):
+        return {}
+    data = json.loads(read(path))
+    if not isinstance(data, dict):
+        raise ValueError("top level is not an object")
+    return data
+
+
+def team_claude(root, repo, market, name, ref):
+    path = os.path.join(root, ".claude", "settings.json")
+    try:
+        data = load_json_object(path)
+    except ValueError as e:
+        report["warnings"].append("%s not merged: cannot parse (%s)" % (path, e))
+        return
+    source = {"source": "github", "repo": repo}
+    if ref:
+        source["ref"] = ref
+    known = data.setdefault("extraKnownMarketplaces", {})
+    enabled = data.setdefault("enabledPlugins", {})
+    key = "%s@%s" % (name, market)
+    if known.get(market) == {"source": source} and enabled.get(key) is True:
+        skip(path, "team install already set")
+        return
+    existed = os.path.exists(path)
+    known[market] = {"source": source}
+    enabled[key] = True
+    write(path, json.dumps(data, indent=2) + "\n")
+    (report["merged"] if existed else report["created"]).append(path)
+
+
+def team_codex(root, repo, market, name, ref):
+    path = os.path.join(root, ".agents", "plugins", "marketplace.json")
+    try:
+        data = load_json_object(path)
+    except ValueError as e:
+        report["warnings"].append("%s not merged: cannot parse (%s)" % (path, e))
+        data = None
+    if data is not None:
+        source = {"source": "url", "url": "https://github.com/%s.git" % repo}
+        if ref:
+            source["ref"] = ref
+        entry = {"name": name, "source": source,
+                 "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+                 "category": "Productivity"}
+        plugins = data.setdefault("plugins", [])
+        data.setdefault("name", market)
+        data.setdefault("interface", {"displayName": market})
+        if entry in plugins:
+            skip(path, "team install already set")
+        else:
+            existed = os.path.exists(path)
+            plugins[:] = [p for p in plugins if p.get("name") != name] + [entry]
+            write(path, json.dumps(data, indent=2) + "\n")
+            (report["merged"] if existed else report["created"]).append(path)
+    toml = os.path.join(root, ".codex", "config.toml")
+    text = read(toml) if os.path.exists(toml) else ""
+    header = '[plugins."%s@%s"]' % (name, market)
+    if header in text:
+        skip(toml, "%s present" % header)
+        return
+    sep = "" if not text or text.endswith("\n\n") else ("\n" if text.endswith("\n") else "\n\n")
+    write(toml, text + sep + header + "\nenabled = true\n")
+    (report["merged"] if text else report["created"]).append(toml)
+
+
+def team_install(root, assistants, ref):
+    repo, market, name = plugin_source()
+    for a in assistants:
+        {"claude": team_claude, "codex": team_codex}[a](root, repo, market, name, ref)
+
+
+def ensure_gitattributes(root, docs_rel, code):
+    if code and (docs_rel == code or docs_rel.startswith(code + "/")):
+        report["warnings"].append("docs live in the code repo, which init leaves alone: add "
+                                  "merge=union lines for lessons.md and the README indexes there "
+                                  "by hand if the team wants them (docs/TEAM.md)")
+        return
+    lines = ["%s/%s merge=union" % (docs_rel, rel)
+             for rel in ("lessons.md", "features/README.md", "decisions/README.md")]
+    ensure_lines(os.path.join(root, ".gitattributes"), lines, "union lines")
+
+
 def git_dir(root):
     p = os.path.join(root, ".git")
     if os.path.isdir(p):
@@ -358,8 +462,23 @@ def main(argv):
         root, mode = opt(argv, "--root"), opt(argv, "--mode", "embedded")
         code, docs_rel = opt(argv, "--code"), opt(argv, "--docs")
         assistant = opt(argv, "--assistant", "claude")
+        team = opt(argv, "--team-install")
+        ref = opt(argv, "--ref")
     except ValueError as e:
         return fail(str(e))
+    team = [t for t in (team or "").split(",") if t]
+    if ref and not team:
+        return fail("--ref pins --team-install; give both")
+    if team and "--private" in argv:
+        return fail("--team-install needs a committed workspace; private mode keeps pacenote "
+                    "out of the team's view")
+    for t in team:
+        kind = load_runtime().table().get(t, {}).get("team_install") if t != "unknown" else None
+        if kind == "dashboard":
+            return fail("%s: the team marketplace is a dashboard action, nothing to write in the "
+                        "repo; see docs/TEAM.md" % t)
+        if kind not in ("settings", "repo_marketplace"):
+            return fail("--team-install takes claude and/or codex, comma-separated")
     if not root:
         return fail("--root DIR is required")
     if mode not in LAYOUT:
@@ -429,6 +548,13 @@ def main(argv):
         ensure_excludes(root)
     if mode == "wrapper":
         ensure_lines(os.path.join(root, ".gitignore"), [code + "/", WORKTREES], "ignores")
+    if not private:
+        ensure_gitattributes(root, docs_rel, code)
+    if team:
+        try:
+            team_install(root, team, ref)
+        except (OSError, ValueError, KeyError) as e:
+            return fail("team install: %s" % e)
     path = os.path.join(root, target)
     if os.path.exists(path) and read(path).count("\n") > 60:
         report["warnings"].append("%s exceeds 60 lines; trim what is outside the pacenote markers" % path)

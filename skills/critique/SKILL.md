@@ -22,7 +22,8 @@ file at any time, including a document outside the spec folder, and leaves foldi
 - The argument: a path to one markdown or text file, relative to the current directory or
   absolute. None given: ask for one.
 - `<spec_root>/<feature>/spec.md` when the argument is a feature's `design.md`.
-- `<workspace_root>/pacenote.yml`: `models.judgment`.
+- `resolve-paths` output: `models.judgment` (personal keys, `pacenote.local.yml` over
+  `pacenote.yml`).
 - [`../_shared/critic.md`](../_shared/critic.md) (dispatch prompt and answer shape).
 
 ## Outputs

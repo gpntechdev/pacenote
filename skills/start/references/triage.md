@@ -1,8 +1,8 @@
 # Triage: one explorer run, signals, tier
 
-Triage estimates size and risk from what the code says, not from the brief's wording. One
-`explorer` run at the `cheap` model role (read `models.cheap` from `pacenote.yml` and pass it as
-the agent's model); the main thread only maps its answers to signals.
+Triage estimates size and risk from what the code says, not from the brief's wording. One `explorer`
+run at the `cheap` model role (take `models.cheap` from `resolve-paths`' `models` and pass it as the
+agent's model); the main thread only maps its answers to signals.
 
 ## Prompt
 

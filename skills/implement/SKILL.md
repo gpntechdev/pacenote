@@ -39,8 +39,10 @@ reproduction). Re-entry after a G4 stop or a review round is the same command: t
   `brief.md` instead of the three.
 - `<docs_root>/conventions.md`, [`../_shared/principles.md`](../_shared/principles.md) (path
   passed to the agent, read by it).
-- `<workspace_root>/pacenote.yml`: `models.execution`, `flow.tdd`, `flow.gate_granularity`,
-  `git.authority`, `layers.*` (files per task `layer`, relative to `code_root`).
+- `<workspace_root>/pacenote.yml`: `flow.tdd`, `git.authority`, `layers.*` (files per task `layer`,
+  relative to `code_root`).
+- `resolve-paths` output: `models.execution`, `settings.flow.gate_granularity` (personal keys,
+  `pacenote.local.yml` over `pacenote.yml`).
 - [`../_shared/gates.md`](../_shared/gates.md), [`../_shared/state-yml.md`](../_shared/state-yml.md).
 - [`./references/implementer-prompt.md`](./references/implementer-prompt.md),
   [`./references/loop.md`](./references/loop.md).

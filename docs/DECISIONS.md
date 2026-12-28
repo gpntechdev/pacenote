@@ -1888,3 +1888,36 @@ Consequences: supersedes the Agents bullet of the Goal 2 decisions entry and the
 generated-agent lines of the built-offline entry's checks (those record what ran on
 2026-11-19). Codex inline dispatch, and Cursor's plugin agent name, are to confirm in the
 live run (`docs/M8.md`, live probe item 2).
+
+## 2026-12-23 M8: Goal 3 checked offline; install prompt and draft PRs not run
+
+Context: Goal 3 (`docs/TEAM.md`, `pacenote.local.yml`, team-install keys, union merges) is built
+on `feat/m8-team-sharing`. `docs/M8.md` Goal 3 done-when asks for every command in `TEAM.md`
+run once, and a second clone under another identity that gets the install prompt, picks up a
+feature and reaches a draft PR. The first draft of `TEAM.md` said the Claude Code commands had
+been run, citing a 2026-11-20 entry that does not exist; that line is corrected.
+Ran (scratch repo, bare remote, clone A as one identity, clone B as another):
+- `init-workspace --team-install claude` writes `extraKnownMarketplaces`, `enabledPlugins` and
+  the three `merge=union` lines; B's clone has them and `init-workspace` in B only adds B's
+  gitignored `pacenote.local.yml`.
+- A starts feature `a`, B starts feature `b`, each with a lessons line and a `features/README.md`
+  row: merging both into `main` has no conflict and keeps every line.
+- B picks up `a`: `state find --branch` and `state check` resolve it. A local `feat/a` made
+  earlier is stale after `git fetch`; `git pull` first (first-time `git switch` is enough).
+- `scripts/validate`, all `tests/test-*`, `claude plugin validate .`: pass.
+- Smoke evals: `principles-trigger` failed 2 of 6 runs on this branch (once on `main`: 1 of 1
+  passed), 3 of 3 pass at `--runs 3`. The case is flaky (the model sometimes never attempts
+  Write under `allowed_tools` without it), not a branch regression found; cost ~$2.
+Not run: `claude plugin marketplace add` and `install`, the workspace trust prompt (interactive),
+`/pacenote:*` steps in a teammate's session, draft PRs (needs a GitHub remote), whether a host's
+merge button honours `merge=union`.
+Decision: Goal 3 is built and checked offline; its done-when is not met. `principles-trigger`
+failed because the model writes files with a `Bash` heredoc in some runs and `Write` in others
+(traces of 4 reproduced runs), and the grader only knew `Write`. `run-evals` grants Bash, Write
+and Edit to every case, so `allowed_tools` does not fence them. The grader now orders
+`Skill(principles)` before the first `Bash`, the call every run makes before and after the edit;
+`tool_order` takes one exact tool name, not a pattern. 6 of 6 runs pass. A weakening check
+(wrong skill name) fails the case, but no run put `principles` after `Bash`, so the order
+half is untested.
+Consequences: marking Goal 3 done waits for the interactive run and a real draft-PR pair.
+
