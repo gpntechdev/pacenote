@@ -1912,6 +1912,12 @@ Not run: `claude plugin marketplace add` and `install`, the workspace trust prom
 `/pacenote:*` steps in a teammate's session, draft PRs (needs a GitHub remote), whether a host's
 merge button honours `merge=union`.
 Decision: Goal 3 is built and checked offline; its done-when is not met. `principles-trigger`
-needs a more robust grader or `Write` in `allowed_tools` (to decide; not done here).
+failed because the model writes files with a `Bash` heredoc in some runs and `Write` in others
+(traces of 4 reproduced runs), and the grader only knew `Write`. `run-evals` grants Bash, Write
+and Edit to every case, so `allowed_tools` does not fence them. The grader now orders
+`Skill(principles)` before the first `Bash`, the call every run makes before and after the edit;
+`tool_order` takes one exact tool name, not a pattern. 6 of 6 runs pass. A weakening check
+(wrong skill name) fails the case, but no run put `principles` after `Bash`, so the order
+half is untested.
 Consequences: marking Goal 3 done waits for the interactive run and a real draft-PR pair.
 
